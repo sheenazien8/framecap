@@ -1,0 +1,18 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "CapRec",
+  "outputfilename": "CapRec",
+  "frontend:install": "npm install",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "author": {
+    "name": "sheenazien8",
+    "email": "sheenazien08@gmail.com"
+  },
+  "info": {
+    "productName": "CapRec",
+    "productVersion": "0.1.0",
+    "description": "Lightweight OBS-style screen recorder"
+  }
+}
