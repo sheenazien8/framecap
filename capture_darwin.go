@@ -292,6 +292,36 @@ func (a *App) CaptureWindowFrame(windowID uint32) *CaptureFrame {
 	return rawToFrame(raw)
 }
 
+func captureRawFrame(mode string, displayID, windowID uint32) ([]byte, int, int, error) {
+	captureMu.Lock()
+	defer captureMu.Unlock()
+
+	var raw C.RawImage
+	if mode == "window" {
+		raw = C.captureWindowImage(C.uint32_t(windowID))
+	} else {
+		raw = C.captureDisplayImage(C.uint32_t(displayID))
+	}
+
+	if raw.data == nil {
+		return nil, 0, 0, fmt.Errorf("capture failed")
+	}
+	defer C.freeRawImage(raw)
+
+	w := int(raw.width)
+	h := int(raw.height)
+	stride := int(raw.stride)
+
+	src := unsafe.Slice((*byte)(raw.data), stride*h)
+	dst := make([]byte, w*h*4)
+
+	for y := 0; y < h; y++ {
+		copy(dst[y*w*4:(y+1)*w*4], src[y*stride:y*stride+w*4])
+	}
+
+	return dst, w, h, nil
+}
+
 func rawToFrame(raw C.RawImage) *CaptureFrame {
 	w := int(raw.width)
 	h := int(raw.height)

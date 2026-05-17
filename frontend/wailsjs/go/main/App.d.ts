@@ -6,6 +6,18 @@ export function CaptureDisplayFrame(arg1:number):Promise<main.CaptureFrame>;
 
 export function CaptureWindowFrame(arg1:number):Promise<main.CaptureFrame>;
 
+export function CheckFFmpeg():Promise<boolean>;
+
 export function GetDisplays():Promise<Array<main.DisplayInfo>>;
 
 export function GetWindows():Promise<Array<main.WindowInfo>>;
+
+export function OpenRecordingsFolder():Promise<void>;
+
+export function PauseRecording():Promise<void>;
+
+export function ResumeRecording():Promise<void>;
+
+export function StartRecording(arg1:main.RecordConfig):Promise<void>;
+
+export function StopRecording():Promise<void>;

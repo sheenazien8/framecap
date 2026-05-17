@@ -36,6 +36,34 @@ export namespace main {
 	        this.isPrimary = source["isPrimary"];
 	    }
 	}
+	export class RecordConfig {
+	    captureMode: string;
+	    displayId: number;
+	    windowId: number;
+	    width: number;
+	    height: number;
+	    fps: number;
+	    codec: string;
+	    bitrate: number;
+	    preset: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new RecordConfig(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.captureMode = source["captureMode"];
+	        this.displayId = source["displayId"];
+	        this.windowId = source["windowId"];
+	        this.width = source["width"];
+	        this.height = source["height"];
+	        this.fps = source["fps"];
+	        this.codec = source["codec"];
+	        this.bitrate = source["bitrate"];
+	        this.preset = source["preset"];
+	    }
+	}
 	export class WindowInfo {
 	    id: number;
 	    name: string;

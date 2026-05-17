@@ -1,5 +1,8 @@
-import { Circle, Pause, Square, FolderOpen } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Circle, Pause, Square, FolderOpen, AlertTriangle } from 'lucide-react'
 import { useAppStore } from '../store/appStore'
+import { StartRecording, StopRecording, PauseRecording, ResumeRecording, OpenRecordingsFolder } from '../../wailsjs/go/main/App'
+import { EventsOn } from '../../wailsjs/runtime/runtime'
 
 function formatTime(totalSeconds: number): string {
   const h = Math.floor(totalSeconds / 3600)
@@ -16,19 +19,140 @@ function formatSize(bytes: number): string {
 }
 
 export default function ControlBar() {
-  const { recordingState, elapsedSeconds, fileSizeBytes } = useAppStore()
+  const {
+    recordingState, elapsedSeconds, fileSizeBytes,
+    captureMode, selectedDisplayId, selectedWindowId,
+    qualityConfig,
+    setRecordingState, setElapsedSeconds, setFileSizeBytes,
+    displays, windows,
+  } = useAppStore()
+
+  const [ffmpegMissing, setFfmpegMissing] = useState(false)
+
+  useEffect(() => {
+    EventsOn('ffmpeg-status', (available: boolean) => {
+      setFfmpegMissing(!available)
+    })
+
+    EventsOn('recording-state', (state: string) => {
+      setRecordingState(state as 'idle' | 'recording' | 'paused' | 'stopping')
+    })
+
+    EventsOn('timer', (seconds: number) => {
+      setElapsedSeconds(seconds)
+    })
+
+    EventsOn('file-size', (bytes: number) => {
+      setFileSizeBytes(bytes)
+    })
+
+    EventsOn('recording-saved', (path: string) => {
+      console.log('Recording saved:', path)
+    })
+
+    EventsOn('recording-stats', (stats: any) => {
+      console.log('Recording stats:', JSON.stringify(stats, null, 2))
+    })
+
+    EventsOn('recording-error', (err: string) => {
+      console.error('Recording error (FFmpeg stderr):\n', err)
+      setRecordingState('idle')
+    })
+  }, [])
+
+  const getSourceDimensions = () => {
+    if (captureMode === 'display') {
+      const d = displays.find(d => d.id === selectedDisplayId)
+      if (d) return { width: d.width, height: d.height }
+    } else {
+      const w = windows.find(w => w.id === selectedWindowId)
+      if (w) return { width: w.width, height: w.height }
+    }
+    return { width: 0, height: 0 }
+  }
+
+  const handleStartRecording = async () => {
+    try {
+      const { width, height } = getSourceDimensions()
+      const config = {
+        captureMode,
+        displayId: selectedDisplayId ?? 0,
+        windowId: selectedWindowId ?? 0,
+        width,
+        height,
+        fps: qualityConfig.fps,
+        codec: qualityConfig.codec === 'h264' ? 'libx264' : qualityConfig.codec === 'h265' ? 'libx265' : 'libx264',
+        bitrate: qualityConfig.bitrate,
+        preset: qualityConfig.preset,
+      }
+
+      setRecordingState('recording')
+      await StartRecording(config)
+    } catch (e) {
+      console.error('Start recording failed:', e)
+      setRecordingState('idle')
+    }
+  }
+
+  const handleStopRecording = async () => {
+    try {
+      setRecordingState('stopping')
+      await StopRecording()
+    } catch (e) {
+      console.error('Stop recording failed:', e)
+      setRecordingState('idle')
+    }
+  }
+
+  const handlePause = async () => {
+    try {
+      await PauseRecording()
+      setRecordingState('paused')
+    } catch (e) {
+      console.error('Pause failed:', e)
+    }
+  }
+
+  const handleResume = async () => {
+    try {
+      await ResumeRecording()
+      setRecordingState('recording')
+    } catch (e) {
+      console.error('Resume failed:', e)
+    }
+  }
+
+  const handleOpenFolder = () => {
+    OpenRecordingsFolder()
+  }
 
   const isIdle = recordingState === 'idle'
   const isRecording = recordingState === 'recording'
   const isPaused = recordingState === 'paused'
+  const isStopping = recordingState === 'stopping'
+
+  const sourceId = captureMode === 'display' ? selectedDisplayId : selectedWindowId
+  const canRecord = sourceId !== null && !ffmpegMissing
 
   return (
     <div className="h-14 bg-bg-secondary border-t border-border flex items-center px-4 gap-3">
+      {ffmpegMissing && (
+        <div className="flex items-center gap-1.5 text-warning text-xs">
+          <AlertTriangle size={14} />
+          <span>FFmpeg not found</span>
+        </div>
+      )}
+
       <button
-        className={`flex items-center gap-2 px-4 py-1.5 rounded-md text-xs font-semibold transition-all ${
+        disabled={!canRecord}
+        onClick={() => {
+          if (isIdle) handleStartRecording()
+          else if (isPaused) handleResume()
+        }}
+        className={`flex items-center gap-2 px-4 py-1.5 rounded-md text-xs font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
           isIdle
             ? 'bg-success hover:bg-success/90 text-white'
-            : isRecording
+            : isRecording || isStopping
             ? 'hidden'
             : 'bg-accent hover:bg-accent-hover text-white'
         }`}
@@ -38,15 +162,19 @@ export default function ControlBar() {
       </button>
 
       {isRecording && (
-        <button className="w-9 h-9 flex items-center justify-center rounded-md bg-danger hover:bg-danger/90 text-white transition-colors">
+        <button
+          onClick={handleStopRecording}
+          className="w-9 h-9 flex items-center justify-center rounded-md bg-danger hover:bg-danger/90 text-white transition-colors"
+        >
           <Circle size={16} fill="currentColor" className="animate-pulse" />
         </button>
       )}
 
       <button
-        disabled={isIdle}
+        disabled={isIdle || isStopping}
+        onClick={isPaused ? handleResume : handlePause}
         className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors ${
-          isIdle
+          isIdle || isStopping
             ? 'text-text-muted cursor-not-allowed'
             : isPaused
             ? 'hidden'
@@ -57,9 +185,10 @@ export default function ControlBar() {
       </button>
 
       <button
-        disabled={isIdle}
+        disabled={isIdle || isStopping}
+        onClick={handleStopRecording}
         className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors ${
-          isIdle
+          isIdle || isStopping
             ? 'text-text-muted cursor-not-allowed'
             : 'text-text-secondary hover:bg-bg-hover hover:text-white'
         }`}
@@ -94,7 +223,10 @@ export default function ControlBar() {
 
       <div className="w-px h-5 bg-border mx-1" />
 
-      <button className="flex items-center gap-1.5 text-xs text-text-secondary hover:text-text-primary transition-colors">
+      <button
+        onClick={handleOpenFolder}
+        className="flex items-center gap-1.5 text-xs text-text-secondary hover:text-text-primary transition-colors"
+      >
         <FolderOpen size={14} />
         Open Folder
       </button>

@@ -23,6 +23,10 @@ type CaptureFrame struct {
 	Height int    `json:"height"`
 }
 
+func captureRawFrame(mode string, displayID, windowID uint32) ([]byte, int, int, error) {
+	return nil, 0, 0, nil
+}
+
 func (a *App) GetDisplays() []DisplayInfo {
 	return []DisplayInfo{
 		{ID: 1, Name: "Display 1", Width: 1920, Height: 1080, IsPrimary: true},

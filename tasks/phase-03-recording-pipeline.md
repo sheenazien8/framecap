@@ -5,14 +5,14 @@
 - Phase 2 delivers live frames to preview canvas. This phase pipes those frames through FFmpeg to produce actual video files. ControlBar buttons are UI-only right now — need to wire them to Go backend recording start/stop.
 
 ## Goals
-- [ ] Go backend: FFmpeg integration — pipe raw frames to FFmpeg stdin
-- [ ] Go backend: Start/Stop/Pause recording with proper cleanup on shutdown
-- [ ] Go backend: Timer tracking (accurate wall-clock vs recorded duration)
-- [ ] Frontend: Record button (green idle → red pulsing when recording)
-- [ ] Frontend: Pause/Resume button
-- [ ] Frontend: Stop button with file finalization
-- [ ] Frontend: Timer display `HH:MM:SS` in monospace
-- [ ] Frontend: Live file size counter
+- [x] Go backend: FFmpeg integration — pipe raw frames to FFmpeg stdin
+- [x] Go backend: Start/Stop/Pause recording with proper cleanup on shutdown
+- [x] Go backend: Timer tracking (accurate wall-clock vs recorded duration)
+- [x] Frontend: Record button (green idle → red pulsing when recording)
+- [x] Frontend: Pause/Resume button
+- [x] Frontend: Stop button with file finalization
+- [x] Frontend: Timer display `HH:MM:SS` in monospace
+- [x] Frontend: Live file size counter
 - [ ] Verify: recorded MP4 file is playable, duration matches timer
 
 ## Notes
@@ -49,4 +49,9 @@
 - Wails `runtime.EventsEmit` for pushing timer/size to frontend
 
 ## Implementation
-<!-- Update as you complete -->
+- [x] `recorder.go` — FFmpeg subprocess management, BGRA frame piping, timer, file size polling
+- [x] `app.go` — integrated recorder, capture loop, FFmpeg check on startup, graceful shutdown
+- [x] `capture_darwin.go` — added `captureRawFrame()` returning raw BGRA bytes
+- [x] `capture_other.go` — stub for non-darwin builds
+- [x] `ControlBar.tsx` — wired all buttons to Go backend, Wails event listeners for timer/size/state
+- [x] `frontend/wailsjs/go/*` — regenerated bindings with new methods

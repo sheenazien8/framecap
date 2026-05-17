@@ -10,10 +10,34 @@ export function CaptureWindowFrame(arg1) {
   return window['go']['main']['App']['CaptureWindowFrame'](arg1);
 }
 
+export function CheckFFmpeg() {
+  return window['go']['main']['App']['CheckFFmpeg']();
+}
+
 export function GetDisplays() {
   return window['go']['main']['App']['GetDisplays']();
 }
 
 export function GetWindows() {
   return window['go']['main']['App']['GetWindows']();
+}
+
+export function OpenRecordingsFolder() {
+  return window['go']['main']['App']['OpenRecordingsFolder']();
+}
+
+export function PauseRecording() {
+  return window['go']['main']['App']['PauseRecording']();
+}
+
+export function ResumeRecording() {
+  return window['go']['main']['App']['ResumeRecording']();
+}
+
+export function StartRecording(arg1) {
+  return window['go']['main']['App']['StartRecording'](arg1);
+}
+
+export function StopRecording() {
+  return window['go']['main']['App']['StopRecording']();
 }
